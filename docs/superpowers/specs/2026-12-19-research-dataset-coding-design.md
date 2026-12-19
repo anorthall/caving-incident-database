@@ -104,7 +104,7 @@ Direct mappings for this codebook:
 | Name | `Person.name` |
 | Age | `IncidentPerson.age_at_incident` |
 | Date of rescue | `Incident.date`, to its stored precision |
-| State | `Location.canonical_area` state code, else `state_text` |
+| State | `Location.state_text`, converted to its abbreviation (see 5.6, finding 3) |
 | Cave Name | `Cave.name` |
 | Country | `Location.country_text` |
 | NSS Reference | `Publication.title` |
@@ -169,6 +169,102 @@ Output formats: XLSX file and CSV per tab. `incident_id` is added so every row l
 3. Each later run is a new dated sheet, so analyses can cite a fixed snapshot.
 4. Later, optional: a names-removed copy in the public `caving-incident-reports` S3 bucket
    and on the roadmap's datasets page.
+
+### 5.6 How an incident fits the template
+
+**Reading of the template.** It describes two linked tables. `Grp Data` is one row per
+incident; `Ind Data` is one row per caver in the party, repeating the incident's scene
+columns. `Sheet4` is the `Ind Data` variables turned into a header row ready for data entry.
+The `Section` column orders the variables as an exposure-to-outcome study: scene description
+(who, where, when), risk factors (what was present beforehand), rescue description (what
+happened to the person), reflection, reference. `General Notes` adds a severity grade (High /
+Med / Low) to be derived from the outcome columns, and a keyword bank of themes noticed while
+reading. The "Data set generator description" link (nature.com) could not be opened from this
+environment and is not interpreted here.
+
+**Worked example.** The ACA 1967-1970 report "Youth stranded during descent at Papoose Cave"
+(row 11 of the "CIDB 2026-09-17" export), coded by hand from its report and analysis text:
+
+| Variable | Group row | Basis |
+| --- | --- | --- |
+| State / Cave Name / Country | ID / Papoose Cave / US | CIDB fields |
+| County | blank | Not stored; needs a cave-to-county lookup |
+| Time of day | Afternoon | "reached the 40 foot pit at about 2:30 p.m." |
+| Number of cavers | 2 | "Jerry Thornton (25) and a 13 year old companion" |
+| Water involved | Yes | "waterfall running at higher than normal flow" |
+| Lost | No | Location known throughout |
+| Appropriate PPE (lack contributed) | Yes | "cotton instead of wool clothing. cowboy boots, and a metal hard hat without chin strap" |
+| Equipment issue | No | No failure described |
+| Group experience | Mixed | "Thornton had moderate caving experience, Joel was a novice" |
+| Activity | Recreational | "visited Papoose Cave" |
+| Grotto affiliation | Unclear | Stated only for the rescuers |
+| Trespassing, Substance use | Unclear | Not mentioned |
+| Cave diving, Cave instability | No | Not that kind of incident |
+| Vertical caving / Type of caving | Yes / Vertical | 40 foot pit descended by ladder |
+| Weather conditions | Not described | |
+| Time to extraction | About 9 hours | 3 p.m. to "All were out by midnight" |
+| Injuries / Death | No / No | "extremely cold", no injury reported |
+| Medical care, EMS evacuation | Unknown / No | Rescue was by cavers |
+| Rescuer | NSS (Cascade and Xandu Grottos) | Stated |
+| Lessons learned | The `analysis` field verbatim | |
+| NSS Reference | ACA 1967-1970 | `Publication.title` |
+
+Individual rows: Joel (13, novice, hypothermia Yes, rescued by NSS cavers) and Jerry Thornton
+(25, moderate experience, hypothermia No, left under his own power).
+
+**Findings from the example.**
+
+1. **CIDB's person list is not the party.** CIDB lists three people on this incident: Joel,
+   Thornton and David Mischke. Mischke is the report's source, not a caver present at the
+   start. The Oklahoma row beside it lists Tom Schriever, also the source, while the report
+   says there were four cavers. Each `IncidentPerson` therefore needs a coded role (party
+   member, rescuer, reporter), and `Number of cavers` must be coded from the text, not counted.
+2. **The `analysis` field is `Lessons learned`.** It maps directly, with no coding.
+3. **`canonical_area` cannot supply State.** The three export rows inspected (Idaho,
+   Oklahoma, Pennsylvania) all carry canonical state "Georgia". `state_text` is correct.
+4. **CIDB tags are a first pass at the risk factors.** This incident's tags are `Hypothermia`,
+   `Stuck`, `Difficulty on Ladder`, `Cave`. Tags seen in the export line up with the keyword
+   bank and several template variables:
+
+   | Tag | Template variable |
+   | --- | --- |
+   | Hypothermia | hypothermia |
+   | Lost | Lost |
+   | Flooding | Water involved |
+   | Rockfall | Environment of the cave (cave instability) |
+   | Equipment problems | Equipment issue |
+   | Cave Diving | Cave Diving |
+   | Difficulty on Rope, Difficulty on Ladder | Vertical caving |
+   | Caver Fall | Gravity |
+   | Drowning | Death of a caver |
+   | Injury | No injuries |
+
+   A tag supports a "Yes". Absence of a tag does not support a "No".
+5. **"No" and "Unknown" need a rule.** Reports almost never state that something was absent.
+   Proposed rule: "No" when the text rules it out or the factor plainly does not apply;
+   "Unknown" when the text is silent on something that could have been present. The template
+   notes for substance use say "the yes's here matter more than the nos".
+6. **`Appropriate PPE` points opposite ways on the two tabs.** On `Ind Data`, Yes means the
+   caver had it. On `Grp Data`, Yes means the lack of it contributed.
+7. **Durations are codable as hours** when the report gives clock times, as here. Otherwise
+   blank.
+8. **Most individual rows will be nearly empty.** Thornton's row is "No" or "NA" throughout.
+   An added `Affected` column (was this person the one injured, stuck or rescued) lets the
+   analysis filter to the people the outcome columns describe.
+9. **Severity can be derived, not coded.** High if `Death of a caver` is Yes; Low if nobody
+   was injured or the party self-rescued; Med otherwise. This example grades Low on injuries
+   but involved a 9-hour rescue, which is the kind of case the template's open question
+   ("Would breaking apart the types of rescues help?") is about.
+
+**Fill tiers for the 48 individual and 33 group variables.**
+
+| Tier | How filled | Examples |
+| --- | --- | --- |
+| Direct | Read from CIDB | Cave, State, Country, Name, Age, NSS Reference, Lessons learned |
+| Hinted | Tag supplies a starting "Yes", confirmed from text | Hypothermia, Lost, Water, Cave Diving, Vertical |
+| Coded | Read from report text only | Experience, Activity, PPE, Substance use, Rescuer, Medical care, Body parts, durations |
+| Derived | Computed from other columns | Severity, No injuries |
+| External | Needs data outside CIDB | County |
 
 ## 6. Validation
 
