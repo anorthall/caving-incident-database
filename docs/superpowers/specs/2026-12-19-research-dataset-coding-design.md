@@ -21,9 +21,9 @@ design produces a dataset in the codebook's shape from CIDB, with four requireme
 
 | Source | Finding |
 | --- | --- |
-| Template, tab `Ind Data` | 49 variables, one row per caver |
+| Template, tab `Ind Data` | 48 variables, one row per caver |
 | Template, tab `Grp Data` | 33 variables, one row per incident |
-| Template, tab `Sheet4` | The `Ind Data` variables laid out as a header row (columns B to AX), no data rows |
+| Template, tab `Sheet4` | The `Ind Data` variables as a header row (49 headers, columns B to AX, with `Name` repeated), no data rows |
 | Template, tab `General Notes` | Draft severity scale (High / Med / Low), keyword bank |
 | Drive sheet "CIDB 2026-09-17" | Full CIDB export: 55 columns, 2,742 sheet rows including the header |
 | `cidb/src/incidents/models/` | `Incident`, `IncidentPerson`, `Person`, `Cave`, `Location`, `Tag`, `Injury`, `Publication`, `SourceExtract` |
@@ -40,7 +40,7 @@ so these fields are sparse, but the exact counts need a query against production
    `Incident` and saves it (`run_data_operations.py`, `incident.asave()`), keeping only an
    old/new string pair in `DataOperationLog`. That is destructive by design. Codebook values
    need their own tables.
-2. **Most of the codebook is not in CIDB.** Of 49 individual-level variables, 8 map directly
+2. **Most of the codebook is not in CIDB.** Of 48 individual-level variables, 8 map directly
    to stored fields (section 5). The rest are judgements about the narrative ("Was exhaustion
    a factor") and must be coded from the report text by an LLM or a person.
 3. **LLM-coded values will be used for research.** Every coded value therefore carries the
